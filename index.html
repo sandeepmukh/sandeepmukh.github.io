@@ -125,8 +125,8 @@ body.zoom #hit { position: absolute; left: 0; top: 0; width: 48px; height: 48px;
 body.zoom #hit:hover { background: rgba(21, 20, 15, 0.07); }
 body.zoom #dot1 { z-index: 4; }
 body.zoom .ring { z-index: 5; }
-body.zoom .ring { display: block; position: absolute; left: 0; top: 0; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; border: 1px solid currentColor; pointer-events: none; opacity: 0; animation: ping 2.6s ease-out infinite; }
-@keyframes ping { 0% { transform: var(--at) scale(0.25); opacity: 0.7; } 70%, 100% { transform: var(--at) scale(1.25); opacity: 0; } }
+body.zoom .ring { display: block; position: absolute; left: 0; top: 0; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; border: 1.5px solid currentColor; pointer-events: none; opacity: 0; animation: ping 2.6s ease-out infinite; }
+@keyframes ping { 0% { transform: var(--at) scale(0.2); opacity: 0.9; } 70%, 100% { transform: var(--at) scale(1.25); opacity: 0; } }
 
 /* ---------- HUD ---------- */
 .hud { position: fixed; z-index: 10; left: 0; right: 0; bottom: 0; display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; justify-content: space-between; padding: 6px max(16px, env(safe-area-inset-right, 0px)) calc(6px + env(safe-area-inset-bottom, 0px)) max(20px, env(safe-area-inset-left, 0px)); font-family: var(--mono); font-size: 12.5px; letter-spacing: 0.04em; color: var(--ink); pointer-events: none; }
@@ -136,9 +136,16 @@ body.zoom .ring { display: block; position: absolute; left: 0; top: 0; width: 34
 .hud #in, .hud #out { font-size: 18px; }
 .hud .grp { display: flex; gap: 2px 14px; align-items: center; flex-wrap: wrap; }
 .hud .mag { font-variant-numeric: tabular-nums; min-width: 4.5em; }
-.hud .hint { transition: opacity 0.5s; }
 body:not(.zoom) .hud .zoomonly { display: none; }
-body:not(.zoom) .hud { position: static; max-width: 760px; margin: 0 auto; padding-bottom: 40px; justify-content: flex-start; }
+.mode { position: fixed; z-index: 11; top: calc(6px + env(safe-area-inset-top, 0px)); right: max(12px, env(safe-area-inset-right, 0px)); display: flex; font-family: var(--mono); font-size: 12.5px; letter-spacing: 0.04em; }
+.mode button { font: inherit; letter-spacing: inherit; color: var(--ink); background: none; border: 0; min-height: 44px; padding: 0 9px; cursor: pointer; opacity: 0.5; }
+.mode button[aria-pressed="true"] { opacity: 1; text-decoration: underline; text-underline-offset: 0.35em; }
+.mode button:hover { opacity: 1; }
+.cue { display: none; }
+body.zoom .cue { display: flex; flex-direction: column; align-items: center; gap: 2px; position: fixed; z-index: 9; left: 0; right: 0; bottom: calc(58px + env(safe-area-inset-bottom, 0px)); padding: 0 20px; text-align: center; font-size: 18px; font-style: italic; pointer-events: none; transition: opacity 0.4s; }
+.cue-arrow { font-style: normal; font-size: 20px; animation: bob 1.6s ease-in-out infinite; }
+@keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(7px); } }
+body:not(.zoom) .hud { display: none; }
 body:not(.zoom) .hud button { padding-left: 0; text-decoration: underline; text-underline-offset: 0.3em; }
 
 /* ---------- the computer ---------- */
@@ -165,7 +172,7 @@ dialog.computer::backdrop { background: rgba(21, 20, 15, 0.55); }
 @keyframes fa { from { background: rgba(200, 50, 60, 0.55); } to { background: transparent; } }
 @keyframes fb { from { background: rgba(31, 143, 78, 0.55); } to { background: transparent; } }
 @keyframes fm { from { background: rgba(21, 20, 15, 0.22); } to { background: transparent; } }
-@media (prefers-reduced-motion: reduce) { .ring, .ob-row.flash, .ob-mid.flash { animation: none !important; } .think { animation: none; background: none; color: inherit; } }
+@media (prefers-reduced-motion: reduce) { .ring, .cue-arrow, .ob-row.flash, .ob-mid.flash { animation: none !important; } .think { animation: none; background: none; color: inherit; } }
 </style>
 </head>
 <body>
@@ -187,7 +194,7 @@ dialog.computer::backdrop { background: rgba(21, 20, 15, 0.55); }
   <div class="prose">
     <p>Until recently, I was a Quantitative Researcher at Jump in New York.</p>
     <p>Before that, I did an M.S. in Computer Science at UC Berkeley and was a researcher in the <a href="https://autolab.berkeley.edu">AUTOLab</a> at Berkeley AI Research.</p>
-    <p>Undergrad was also Berkeley, also Computer Science<span class="portal"></span><span class="sr">.</span></p>
+    <p>I did my undergrad there too, also in Computer Science<span class="portal"></span><span class="sr">.</span></p>
   </div>
 </section>
 
@@ -204,17 +211,17 @@ dialog.computer::backdrop { background: rgba(21, 20, 15, 0.55); }
 <section class="pg" aria-label="Research and teaching">
   <h2>Research and Teaching</h2>
   <div class="rows">
-    <div class="row"><span class="yr">2020–24</span><div><div class="t">Graduate Student Researcher, Berkeley Artificial Intelligence Research</div><div class="d">Let a machine learn how to garden. <span class="soft">Four papers, one of them a best conference paper.</span></div></div></div>
-    <div class="row"><span class="yr">2023–24</span><div><div class="t">CS 189 (ML) Graduate Student Instructor, UC Berkeley</div><div class="d">Taught machine learning, which mostly meant preaching the gospel of watching loss curves.</div></div></div>
-    <div class="row"><span class="yr">2020–21</span><div><div class="t">Teaching Assistant &amp; Grader, Art of Problem Solving</div><div class="d">Checked some math<span class="portal"></span><span class="sr">.</span></div></div></div>
+    <div class="row"><span class="yr">2020–24</span><div><div class="t">Graduate Student Researcher, Berkeley Artificial Intelligence Research</div><div class="d">I let a machine learn how to garden. <span class="soft">Four papers came out of it, one of them a best conference paper.</span></div></div></div>
+    <div class="row"><span class="yr">2023–24</span><div><div class="t">CS 189 (ML) Graduate Student Instructor, UC Berkeley</div><div class="d">I taught machine learning, which mostly meant preaching the gospel of watching loss curves.</div></div></div>
+    <div class="row"><span class="yr">2020–21</span><div><div class="t">Teaching Assistant &amp; Grader, Art of Problem Solving</div><div class="d">I checked some math<span class="portal"></span><span class="sr">.</span></div></div></div>
   </div>
 </section>
 
 <section class="pg" aria-label="Industry">
   <h2>Industry</h2>
   <div class="rows">
-    <div class="row"><span class="yr">2024–26</span><div><div class="t">Quantitative Researcher, Jump</div><div class="d">Built robots to flip coins. As for how they work, <button class="egg" id="egg" type="button">ask the computer</button>.</div></div></div>
-    <div class="row"><span class="yr">2022–23</span><div><div class="t">Internships</div><div class="d">Printer research at Jump, IMC and HRT<span class="portal"></span><span class="sr">.</span></div></div></div>
+    <div class="row"><span class="yr">2024–26</span><div><div class="t">Quantitative Researcher, Jump</div><div class="d">I built robots to flip coins. As for how they work, <button class="egg" id="egg" type="button">ask the computer</button>.</div></div></div>
+    <div class="row"><span class="yr">2022–23</span><div><div class="t">Internships</div><div class="d">I did printer research at Jump, IMC and HRT<span class="portal"></span><span class="sr">.</span></div></div></div>
   </div>
 </section>
 
@@ -223,7 +230,7 @@ dialog.computer::backdrop { background: rgba(21, 20, 15, 0.55); }
   <div class="rows">
     <div class="row"><span class="yr"></span><div><div class="t">M.S. in Computer Science</div><div class="d">University of California, Berkeley.</div></div></div>
     <div class="row"><span class="yr"></span><div><div class="t">B.A. in Computer Science</div><div class="d">University of California, Berkeley.</div></div></div>
-    <div class="row"><span class="yr"></span><div><div class="t">Siebel Scholar</div><div class="d">No clue who nominated me, and even less clue how I won<span class="portal"></span><span class="sr">.</span></div></div></div>
+    <div class="row"><span class="yr"></span><div><div class="t">Siebel Scholar</div><div class="d">I have no clue who nominated me, and even less clue how I won<span class="portal"></span><span class="sr">.</span></div></div></div>
   </div>
 </section>
 
@@ -233,8 +240,15 @@ dialog.computer::backdrop { background: rgba(21, 20, 15, 0.55); }
 <span class="ring" id="ring" aria-hidden="true"></span>
 </main>
 
+<div class="mode" role="group" aria-label="View">
+  <button type="button" id="mode-zoom" aria-pressed="true">Zoom</button>
+  <button type="button" id="mode-page" aria-pressed="false">One page</button>
+</div>
+
+<div class="cue" id="cue" aria-hidden="true"><span id="cue-text">Scroll, or click the dot, to zoom in</span><span class="cue-arrow">↓</span></div>
+
 <div class="hud">
-  <span class="grp zoomonly"><span class="mag" id="mag">×1</span><span class="hint" id="hint">scroll</span></span>
+  <span class="grp zoomonly"><span class="mag" id="mag">×1</span></span>
   <span class="grp zoomonly">
     <button type="button" id="out" aria-label="Zoom out">−</button>
     <button type="button" id="in" aria-label="Zoom in">+</button>
@@ -258,7 +272,7 @@ dialog.computer::backdrop { background: rgba(21, 20, 15, 0.55); }
   var body = document.body, stage = document.getElementById('stage');
   var pages = Array.prototype.slice.call(stage.querySelectorAll('.pg')), N = pages.length;
   var hit = document.getElementById('hit'), dot0 = document.getElementById('dot0'), dot1 = document.getElementById('dot1'), ring = document.getElementById('ring');
-  var mag = document.getElementById('mag'), hint = document.getElementById('hint');
+  var mag = document.getElementById('mag'), cue = document.getElementById('cue'), mZoom = document.getElementById('mode-zoom'), mPage = document.getElementById('mode-page');
   var computer = document.getElementById('computer');
   var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   var zs = 0, geo = [], f = 1, vw = 0, vh = 0, diag = 0, LEVEL = 1000, LOOPS = 40, base = 0, idle = 0, HOLD = 0.34, REST = 0.1, SPAN = 1.7, lastY = 0, dir = 1, restY = 0, settling = false, touching = false, loopLg = 0, running = false;
@@ -285,7 +299,8 @@ dialog.computer::backdrop { background: rgba(21, 20, 15, 0.55); }
     loopLg = 0;
     geo.forEach(function (g) { g.K = Math.max(60, 1.25 * diag / (g.d * f)); g.lg = Math.log(g.K) / Math.LN10; loopLg += g.lg; });
     var coarse = window.matchMedia && matchMedia('(pointer: coarse)').matches;
-    HOLD = coarse ? 0.2 : 0.34; REST = coarse ? 0.07 : 0.1; SPAN = coarse ? 1.25 : 1.7;
+    HOLD = coarse ? 0.16 : 0.18; REST = coarse ? 0.05 : 0.06;
+    document.getElementById('cue-text').textContent = coarse ? 'Swipe up, or tap the dot, to zoom in' : 'Scroll, or click the dot, to zoom in'; SPAN = coarse ? 1.25 : 1.7;
     LEVEL = Math.max(coarse ? 640 : 820, Math.round(vh * SPAN));
     spacer.style.height = (LOOPS * N * LEVEL + vh) + 'px';
   }
@@ -327,7 +342,7 @@ dialog.computer::backdrop { background: rgba(21, 20, 15, 0.55); }
     ring.style.setProperty('--at', 'translate(' + (vw / 2 + cx) + 'px,' + (vh / 2 + cy) + 'px)');
     var e = Math.floor(L / N) * loopLg + t * g.lg; for (var m = 0; m < i; m++) e += geo[m].lg;
     mag.innerHTML = e < 2 ? '×' + Math.round(Math.pow(10, e)) : '×10<sup>' + Math.floor(e) + '</sup>';
-    hint.style.opacity = zs > 0.12 ? 0 : 1;
+    cue.style.opacity = zs > 0.1 ? 0 : 1;
   }
 
   var lastT = 0, wasMoving = false;
@@ -381,13 +396,15 @@ dialog.computer::backdrop { background: rgba(21, 20, 15, 0.55); }
     }
   }
 
+  function mark(z) { mZoom.setAttribute('aria-pressed', z ? 'true' : 'false'); mPage.setAttribute('aria-pressed', z ? 'false' : 'true'); try { localStorage.setItem('view', z ? 'zoom' : 'page'); } catch (e) {} }
   function zoomOn() {
-    body.classList.add('zoom');
+    body.classList.add('zoom'); mark(true);
     window.scrollTo(0, 0); base = 0; lastY = restY = 0; measure(); zs = target(); render();
     if (!running) { running = true; requestAnimationFrame(frame); }
   }
   function zoomOff() {
-    body.classList.remove('zoom');
+    anim++; settling = false;
+    body.classList.remove('zoom'); mark(false);
     pages.forEach(function (p) { p.style.cssText = ''; });
     window.scrollTo(0, 0);
   }
@@ -411,7 +428,10 @@ dialog.computer::backdrop { background: rgba(21, 20, 15, 0.55); }
     var zl = window.scrollY / LEVEL; measure(); window.scrollTo(0, zl * LEVEL); zs = target(); render();
   });
 
-  if (!still) zoomOn();
+  mZoom.addEventListener('click', function () { if (!on()) zoomOn(); });
+  mPage.addEventListener('click', function () { if (on()) zoomOff(); });
+  var saved = null; try { saved = localStorage.getItem('view'); } catch (e) {}
+  if (saved ? saved === 'zoom' : !still) zoomOn(); else mark(false);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (on()) { measure(); zs = target(); render(); } });
 
   /* ---------- the computer: a 30 second order book ---------- */
