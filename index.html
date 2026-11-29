@@ -137,13 +137,18 @@ body.zoom .ring { display: block; position: absolute; left: 0; top: 0; width: 34
 .hud .grp { display: flex; gap: 2px 14px; align-items: center; flex-wrap: wrap; }
 .hud .mag { font-variant-numeric: tabular-nums; min-width: 4.5em; }
 body:not(.zoom) .hud .zoomonly { display: none; }
-.hud .mode { font-size: 11.5px; letter-spacing: 0.06em; opacity: 0.4; transition: opacity 0.2s; }
-.hud .mode:hover, .hud .mode:focus-visible { opacity: 1; text-decoration: none; }
+.hud .mode { display: inline-flex; align-items: center; gap: 8px; font-size: 11.5px; letter-spacing: 0.06em; opacity: 0.45; transition: opacity 0.2s; }
+.hud .mode:hover, .hud .mode:focus-visible, .hud .mode[aria-pressed="true"] { opacity: 1; text-decoration: none; }
+.sw { position: relative; width: 22px; height: 12px; border: 1px solid currentColor; border-radius: 999px; box-sizing: border-box; }
+.sw::after { content: ""; position: absolute; top: 2px; left: 2px; width: 6px; height: 6px; border-radius: 50%; background: currentColor; transition: transform 0.2s; }
+.mode[aria-pressed="true"] .sw::after { transform: translateX(10px); }
 .cue { display: none; }
-body.zoom .cue { display: block; position: fixed; z-index: 9; left: 0; right: 0; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); padding: 0 90px; text-align: center; font-family: var(--mono); font-size: 11.5px; letter-spacing: 0.06em; color: var(--ink); pointer-events: none; transition: opacity 0.4s; }
-#cue-text { opacity: 0.45; }
+body.zoom .cue { display: flex; align-items: center; justify-content: center; position: fixed; z-index: 11; left: 50%; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); width: 44px; height: 44px; margin-left: -22px; padding: 0; background: none; border: 0; color: var(--ink); opacity: 0.55; cursor: pointer; transition: opacity 0.4s; }
+body.zoom .cue:hover { opacity: 1; }
+.cue svg { animation: nudge 2.2s ease-in-out infinite; }
+@keyframes nudge { 0%, 100% { transform: translateY(-3px); } 50% { transform: translateY(4px); } }
 body:not(.zoom) .hud { justify-content: flex-end; }
-@media (max-width: 700px) { body.zoom .cue { bottom: calc(56px + env(safe-area-inset-bottom, 0px)); padding: 0 20px; } }
+@media (max-width: 700px) { body.zoom .cue { bottom: calc(52px + env(safe-area-inset-bottom, 0px)); } }
 
 /* ---------- the computer ---------- */
 dialog.computer { border: 1px solid var(--ink); background: var(--paper); color: var(--ink); padding: 0; width: min(380px, calc(100vw - 32px)); font-family: var(--mono); font-size: 15px; line-height: 1.4; box-shadow: 10px 10px 0 var(--ink); }
@@ -169,7 +174,7 @@ dialog.computer::backdrop { background: rgba(21, 20, 15, 0.55); }
 @keyframes fa { from { background: rgba(200, 50, 60, 0.55); } to { background: transparent; } }
 @keyframes fb { from { background: rgba(31, 143, 78, 0.55); } to { background: transparent; } }
 @keyframes fm { from { background: rgba(21, 20, 15, 0.22); } to { background: transparent; } }
-@media (prefers-reduced-motion: reduce) { .ring, .ob-row.flash, .ob-mid.flash { animation: none !important; } .think { animation: none; background: none; color: inherit; } }
+@media (prefers-reduced-motion: reduce) { .ring, .cue svg, .ob-row.flash, .ob-mid.flash { animation: none !important; } .think { animation: none; background: none; color: inherit; } }
 </style>
 </head>
 <body>
@@ -237,12 +242,12 @@ dialog.computer::backdrop { background: rgba(21, 20, 15, 0.55); }
 <span class="ring" id="ring" aria-hidden="true"></span>
 </main>
 
-<div class="cue" id="cue" aria-hidden="true"><span id="cue-text">scroll or click the dot</span></div>
+<button class="cue" id="cue" type="button" aria-label="Zoom in"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 9l7 7 7-7" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
 
 <div class="hud">
   <span class="grp zoomonly"><span class="mag" id="mag">×1</span></span>
   <span class="grp">
-    <button type="button" class="mode" id="mode">one page</button>
+    <button type="button" class="mode" id="mode" aria-pressed="false"><span>one page</span><i class="sw" aria-hidden="true"></i></button>
     <button type="button" class="zoomonly" id="out" aria-label="Zoom out">−</button>
     <button type="button" class="zoomonly" id="in" aria-label="Zoom in">+</button>
   </span>
@@ -292,8 +297,7 @@ dialog.computer::backdrop { background: rgba(21, 20, 15, 0.55); }
     loopLg = 0;
     geo.forEach(function (g) { g.K = Math.max(60, 1.25 * diag / (g.d * f)); g.lg = Math.log(g.K) / Math.LN10; loopLg += g.lg; });
     var coarse = window.matchMedia && matchMedia('(pointer: coarse)').matches;
-    HOLD = coarse ? 0.16 : 0.18; REST = coarse ? 0.05 : 0.06;
-    document.getElementById('cue-text').textContent = coarse ? 'swipe or tap the dot' : 'scroll or click the dot'; SPAN = coarse ? 1.25 : 1.7;
+    HOLD = coarse ? 0.16 : 0.18; REST = coarse ? 0.05 : 0.06; SPAN = coarse ? 1.25 : 1.7;
     LEVEL = Math.max(coarse ? 640 : 820, Math.round(vh * SPAN));
     spacer.style.height = (LOOPS * N * LEVEL + vh) + 'px';
   }
@@ -335,7 +339,7 @@ dialog.computer::backdrop { background: rgba(21, 20, 15, 0.55); }
     ring.style.setProperty('--at', 'translate(' + (vw / 2 + cx) + 'px,' + (vh / 2 + cy) + 'px)');
     var e = Math.floor(L / N) * loopLg + t * g.lg; for (var m = 0; m < i; m++) e += geo[m].lg;
     mag.innerHTML = e < 2 ? '×' + Math.round(Math.pow(10, e)) : '×10<sup>' + Math.floor(e) + '</sup>';
-    cue.style.opacity = zs > 0.1 ? 0 : 1;
+    var showCue = zs <= 0.1; cue.style.opacity = showCue ? '' : 0; cue.style.pointerEvents = showCue ? '' : 'none';
   }
 
   var lastT = 0, wasMoving = false;
@@ -390,7 +394,7 @@ dialog.computer::backdrop { background: rgba(21, 20, 15, 0.55); }
     }
   }
 
-  function mark(z) { modeBtn.textContent = z ? 'one page' : 'zoom'; try { localStorage.setItem('view', z ? 'zoom' : 'page'); } catch (e) {} }
+  function mark(z) { modeBtn.setAttribute('aria-pressed', z ? 'false' : 'true'); try { localStorage.setItem('view', z ? 'zoom' : 'page'); } catch (e) {} }
   function zoomOn() {
     body.classList.add('zoom'); mark(true);
     window.scrollTo(0, 0); base = 0; lastY = restY = 0; measure(); zs = target(); render();
@@ -403,6 +407,7 @@ dialog.computer::backdrop { background: rgba(21, 20, 15, 0.55); }
     window.scrollTo(0, 0);
   }
   hit.addEventListener('click', function () { step(1); });
+  cue.addEventListener('click', function () { step(1); });
   document.getElementById('in').addEventListener('click', function () { step(1); });
   document.getElementById('out').addEventListener('click', function () { step(-1); });
   window.addEventListener('scroll', function () {
