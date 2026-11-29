@@ -311,7 +311,7 @@ dialog.computer::backdrop { background: rgba(21, 20, 15, 0.55); }
     });
     loopLg = 0;
     geo.forEach(function (g) { g.K = Math.max(60, 1.25 * diag / (g.d * f)); g.lg = Math.log(g.K) / Math.LN10; loopLg += g.lg; });
-    var coarse = window.matchMedia && matchMedia('(pointer: coarse)').matches;
+    var coarse = isCoarse = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
     HOLD = coarse ? 0.16 : 0.18; REST = coarse ? 0.05 : 0.06; SPAN = coarse ? 1.0 : 1.2;
     LEVEL = Math.max(coarse ? 560 : 680, Math.round(vh * SPAN));
     spacer.style.height = (LOOPS * N * LEVEL + vh) + 'px';
@@ -358,6 +358,11 @@ dialog.computer::backdrop { background: rgba(21, 20, 15, 0.55); }
   }
 
   var lastT = 0, wasMoving = false;
+  /* one gesture moves one page: once a page turn is committed, further wheel or touch momentum is ignored until it stops */
+  var isCoarse = false, locked = false, unlockT = 0, wAbs = 0, wSign = 1, root = document.documentElement;
+  function unlock() { locked = false; if (isCoarse && !computer.open) root.style.overflow = ''; }
+  function lock(ms) { locked = true; if (isCoarse) root.style.overflow = 'hidden'; clearTimeout(unlockT); unlockT = setTimeout(unlock, ms); }
+  function commit(n) { restY = (n + REST) * LEVEL; lock(380); window.scrollTo(0, restY); lastY = restY; }
   function frame(ts) {
     if (!on()) { running = false; return; }
     var dt = Math.min(64, lastT ? ts - lastT : 16); lastT = ts;
@@ -389,7 +394,7 @@ dialog.computer::backdrop { background: rgba(21, 20, 15, 0.55); }
     restY = (n + REST) * LEVEL;
     /* the hold zone looks identical throughout, so skip across it and spend the whole animation on the zoom */
     if (atRest) jump(dir > 0 ? (fl + HOLD) * LEVEL : fl * LEVEL - 1);
-    animTo(dir > 0 ? n * LEVEL : (n + HOLD) * LEVEL, 800, true, function () { jump(restY); });
+    lock(880); animTo(dir > 0 ? n * LEVEL : (n + HOLD) * LEVEL, 800, true, function () { jump(restY); });
   }
   function settle() {
     if (touching) return;
@@ -397,7 +402,7 @@ dialog.computer::backdrop { background: rgba(21, 20, 15, 0.55); }
     if (Math.abs(y - restY) < 0.09 * LEVEL) top = restY;
     else if (u <= HOLD) { restY = y; return; }
     else top = ((dir > 0 ? n + 1 : n) + REST) * LEVEL;
-    restY = top; animTo(top, 520, false);
+    restY = top; if (Math.abs(top - y) < 1) return; lock(600); animTo(top, 520, false);
   }
   function recentre() {
     if (!on()) return;
@@ -405,7 +410,7 @@ dialog.computer::backdrop { background: rgba(21, 20, 15, 0.55); }
     var loopH = N * LEVEL;
     if (window.scrollY > (LOOPS - 6) * loopH) {
       var k = Math.floor(window.scrollY / loopH) - 2;
-      base += k; window.scrollTo(0, window.scrollY - k * loopH);
+      base += k; restY -= k * loopH; lastY = window.scrollY - k * loopH; window.scrollTo(0, lastY);
     }
   }
 
@@ -419,7 +424,7 @@ dialog.computer::backdrop { background: rgba(21, 20, 15, 0.55); }
   }
   function zoomOff() {
     var idx = ((Math.round(target()) % N) + N) % N;
-    anim++; settling = false; touching = false; clearTimeout(idle);
+    anim++; settling = false; touching = false; clearTimeout(idle); clearTimeout(unlockT); unlock();
     body.classList.remove('zoom'); mark(false);
     pages.concat([hit, ring, dot0, dot1]).forEach(function (p) { p.style.cssText = ''; });
     window.scrollTo(0, idx ? Math.max(0, pages[idx].getBoundingClientRect().top + window.scrollY - 28) : 0);
@@ -439,11 +444,28 @@ dialog.computer::backdrop { background: rgba(21, 20, 15, 0.55); }
     var y = window.scrollY;
     if (!settling && y !== lastY) dir = y > lastY ? 1 : -1;
     lastY = y;
+    if (!settling && !locked) {
+      var pg = Math.floor(restY / LEVEL + 0.0001);
+      if (y >= (pg + 1) * LEVEL) { commit(pg + 1); return; }
+      if (pg > 0 && y <= (pg - 1 + HOLD) * LEVEL) { commit(pg - 1); return; }
+    }
     clearTimeout(idle); idle = setTimeout(function () { settling = false; recentre(); }, 150);
   }, { passive: true });
-  window.addEventListener('wheel', function () { anim++; settling = false; }, { passive: true });
+  window.addEventListener('wheel', function (e) {
+    if (!on() || computer.open) return;
+    var a = Math.abs(e.deltaY), sg = e.deltaY < 0 ? -1 : 1;
+    if (locked) {
+      /* momentum decays; a jump in size or a change of direction is a new gesture */
+      var fresh = !settling && wAbs > 0 && (sg !== wSign || a > wAbs * 1.6 + 6);
+      wAbs = a; wSign = sg;
+      if (!fresh) { e.preventDefault(); clearTimeout(unlockT); unlockT = setTimeout(unlock, 170); return; }
+      clearTimeout(unlockT); unlock();
+    }
+    wAbs = a; wSign = sg;
+    anim++; settling = false;
+  }, { passive: false });
   window.addEventListener('keydown', function () { anim++; settling = false; });
-  window.addEventListener('touchstart', function () { anim++; settling = false; touching = true; clearTimeout(idle); }, { passive: true });
+  window.addEventListener('touchstart', function () { anim++; settling = false; touching = true; clearTimeout(idle); if (on()) { clearTimeout(unlockT); unlock(); } }, { passive: true });
   window.addEventListener('touchend', function () { touching = false; clearTimeout(idle); if (!on()) return; idle = setTimeout(function () { settling = false; recentre(); }, 150); }, { passive: true });
   window.addEventListener('touchcancel', function () { touching = false; }, { passive: true });
   window.addEventListener('resize', function () {
