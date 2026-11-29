@@ -152,6 +152,11 @@ dialog.computer::backdrop { background: rgba(21, 20, 15, 0.55); }
 .ob-head { border-bottom: 1px solid var(--ink); }
 .ob-head button, .ob-foot button { font: inherit; color: inherit; background: none; border: 1px solid var(--ink); min-height: 40px; padding: 0 14px; cursor: pointer; }
 .ob-head .x { border: 0; min-width: 40px; padding: 0; font-size: 20px; }
+.ob-how { padding: 12px 14px 10px; font-size: 13.5px; line-height: 1.5; }
+.ob-how p { margin: 0 0 6px; }
+.ob-how[hidden] { display: none; }
+@media (max-height: 720px) { .ob-row { min-height: 30px; } }
+@media (max-height: 600px) { .ob-row { min-height: 26px; } }
 .ob-cols { display: grid; grid-template-columns: 1fr 1fr; padding: 5px 14px; font-size: 11.5px; letter-spacing: 0.1em; opacity: 0.62; }
 .ob-cols span:last-child { text-align: right; }
 .ob-row { position: relative; display: grid; grid-template-columns: 1fr 1fr; align-items: center; width: 100%; min-height: 36px; padding: 0 14px; border: 0; background: transparent; font: inherit; text-align: left; cursor: pointer; font-variant-numeric: tabular-nums; color: var(--ink); }
@@ -249,12 +254,20 @@ dialog.computer::backdrop { background: rgba(21, 20, 15, 0.55); }
 
 <dialog class="computer" id="computer" aria-label="The computer">
   <div class="ob-head"><span><strong>SNDP</strong> · <span id="ob-clock">0:30</span></span><button type="button" class="x" id="ob-x" aria-label="Close">×</button></div>
+  <div class="ob-how" id="ob-how">
+    <p><strong>How to play</strong></p>
+    <p>Prices move twice a second for 30 seconds.</p>
+    <p>Click a red price to buy 1. Click a green price to sell 1.</p>
+    <p>Buy low, sell high. Anything you still hold is closed at mid when time is up.</p>
+  </div>
+  <div id="ob-book" hidden>
   <div class="ob-cols"><span>PRICE</span><span>SIZE</span></div>
   <div id="ob-asks"></div>
   <div class="ob-mid" id="ob-mid"><span>mid <span id="ob-m">100.00</span></span><span>position <span id="ob-pos">0</span></span></div>
   <div id="ob-bids"></div>
+  </div>
   <div class="ob-foot"><span>PnL <strong id="ob-pnl">+0.00</strong></span><button type="button" id="ob-start">Start</button></div>
-  <p class="ob-msg" id="ob-msg" aria-live="polite">30 seconds. Click an ask to buy, a bid to sell.</p>
+  <p class="ob-msg" id="ob-msg" aria-live="polite">Press Start.</p>
 </dialog>
 
 <script>
@@ -465,20 +478,20 @@ dialog.computer::backdrop { background: rgba(21, 20, 15, 0.55); }
     G.left -= 1;
     if (G.left <= 0) {
       clearInterval(timer); timer = 0; G.on = false; G.cash += G.pos * G.m; G.pos = 0;
-      $('ob-msg').textContent = 'Closed. Position flattened at mid.'; $('ob-start').textContent = 'Again';
+      $('ob-msg').textContent = 'Time. Your position was closed at mid.'; $('ob-start').textContent = 'Again';
     } else { G.sa = rnd5(); G.sb = rnd5(); }
     paint();
   }
   function startGame() {
     if (timer) clearInterval(timer);
-    G = fresh(); G.on = true; $('ob-start').textContent = 'Restart'; $('ob-msg').textContent = 'Running.';
+    G = fresh(); G.on = true; $('ob-start').textContent = 'Restart'; $('ob-msg').textContent = 'Running.'; $('ob-how').hidden = true; $('ob-book').hidden = false;
     paint(); timer = setInterval(stepGame, 500);
   }
   build(1, $('ob-asks'), [5, 4, 3, 2, 1]); build(-1, $('ob-bids'), [1, 2, 3, 4, 5]);
   G = fresh(); paint();
   $('ob-start').addEventListener('click', startGame);
   $('ob-x').addEventListener('click', function () { computer.close(); });
-  computer.addEventListener('close', function () { document.documentElement.style.overflow = ''; if (timer) { clearInterval(timer); timer = 0; } G = fresh(); paint(); $('ob-start').textContent = 'Start'; $('ob-msg').textContent = '30 seconds. Click an ask to buy, a bid to sell.'; });
+  computer.addEventListener('close', function () { document.documentElement.style.overflow = ''; if (timer) { clearInterval(timer); timer = 0; } G = fresh(); paint(); $('ob-start').textContent = 'Start'; $('ob-msg').textContent = 'Press Start.'; $('ob-how').hidden = false; $('ob-book').hidden = true; });
   computer.addEventListener('click', function (e) { if (e.target === computer) computer.close(); });
   $('egg').addEventListener('click', function () { document.documentElement.style.overflow = 'hidden'; if (computer.showModal) computer.showModal(); else computer.setAttribute('open', ''); });
 })();
