@@ -44,7 +44,10 @@
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300..700;1,6..72,300..700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="preload" as="image" href="assets/img/portrait.webp" fetchpriority="high">
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400&family=IBM+Plex+Mono:wght@400;500&display=swap" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400&family=IBM+Plex+Mono:wght@400;500&display=swap"></noscript>
 <style>
 /* Layout: one typeset sheet per section; each sheet lives inside the final full stop of the one before. */
 :root {
@@ -137,6 +140,9 @@ body.zoom .ring { display: block; position: absolute; left: 0; top: 0; width: 34
 .hud .grp { display: flex; gap: 2px 14px; align-items: center; flex-wrap: wrap; }
 .hud .mag { font-variant-numeric: tabular-nums; min-width: 4.5em; }
 body:not(.zoom) .hud .zoomonly { display: none; }
+.mode { position: fixed; z-index: 11; top: calc(4px + env(safe-area-inset-top, 0px)); right: max(8px, env(safe-area-inset-right, 0px)); min-height: 44px; padding: 0 10px; font-family: var(--mono); font-size: 11.5px; letter-spacing: 0.06em; color: var(--ink); background: none; border: 0; cursor: pointer; opacity: 0.45; transition: opacity 0.2s; }
+.mode:hover, .mode:focus-visible { opacity: 1; }
+.mode[aria-pressed="true"] { opacity: 1; text-decoration: underline; text-underline-offset: 0.35em; }
 .cue { display: none; }
 body.zoom .cue { display: flex; align-items: center; justify-content: center; position: fixed; z-index: 11; left: 50%; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); width: 44px; height: 44px; margin-left: -22px; padding: 0; background: none; border: 0; color: var(--ink); opacity: 0.55; cursor: pointer; transition: opacity 0.4s; }
 body.zoom .cue:hover { opacity: 1; }
@@ -183,7 +189,7 @@ dialog.computer::backdrop { background: rgba(21, 20, 15, 0.55); }
 
 <section class="pg" aria-label="Sandeep">
   <div class="hero">
-    <img src="assets/img/portrait.jpg" width="640" height="640" fetchpriority="high" decoding="async" alt="Sandeep seated in a leather armchair in front of bookshelves, chin on hand">
+    <img src="assets/img/portrait.webp" width="560" height="560" fetchpriority="high" decoding="async" alt="Sandeep seated in a leather armchair in front of bookshelves, chin on hand">
     <div>
       <h1>Sandeep</h1>
       <p class="lede"><span class="think">Thinking</span><span class="pd"></span><span class="pd"></span><span class="portal"></span><span class="sr">...</span></p>
@@ -242,6 +248,8 @@ dialog.computer::backdrop { background: rgba(21, 20, 15, 0.55); }
 <span class="ring" id="ring" aria-hidden="true"></span>
 </main>
 
+<button type="button" class="mode" id="mode" aria-pressed="false">one page</button>
+
 <button class="cue" id="cue" type="button" aria-label="Zoom in"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 9l7 7 7-7" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
 
 <div class="hud">
@@ -277,7 +285,7 @@ dialog.computer::backdrop { background: rgba(21, 20, 15, 0.55); }
   var body = document.body, stage = document.getElementById('stage');
   var pages = Array.prototype.slice.call(stage.querySelectorAll('.pg')), N = pages.length;
   var hit = document.getElementById('hit'), dot0 = document.getElementById('dot0'), dot1 = document.getElementById('dot1'), ring = document.getElementById('ring');
-  var mag = document.getElementById('mag'), cue = document.getElementById('cue');
+  var mag = document.getElementById('mag'), cue = document.getElementById('cue'), modeBtn = document.getElementById('mode');
   var computer = document.getElementById('computer');
   var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   var zs = 0, geo = [], f = 1, vw = 0, vh = 0, diag = 0, LEVEL = 1000, LOOPS = 40, base = 0, idle = 0, HOLD = 0.34, REST = 0.1, SPAN = 1.7, lastY = 0, dir = 1, restY = 0, settling = false, touching = false, loopLg = 0, running = false;
@@ -304,8 +312,8 @@ dialog.computer::backdrop { background: rgba(21, 20, 15, 0.55); }
     loopLg = 0;
     geo.forEach(function (g) { g.K = Math.max(60, 1.25 * diag / (g.d * f)); g.lg = Math.log(g.K) / Math.LN10; loopLg += g.lg; });
     var coarse = window.matchMedia && matchMedia('(pointer: coarse)').matches;
-    HOLD = coarse ? 0.16 : 0.18; REST = coarse ? 0.05 : 0.06; SPAN = coarse ? 1.25 : 1.7;
-    LEVEL = Math.max(coarse ? 640 : 820, Math.round(vh * SPAN));
+    HOLD = coarse ? 0.16 : 0.18; REST = coarse ? 0.05 : 0.06; SPAN = coarse ? 1.0 : 1.2;
+    LEVEL = Math.max(coarse ? 560 : 680, Math.round(vh * SPAN));
     spacer.style.height = (LOOPS * N * LEVEL + vh) + 'px';
   }
 
@@ -355,7 +363,7 @@ dialog.computer::backdrop { background: rgba(21, 20, 15, 0.55); }
     var dt = Math.min(64, lastT ? ts - lastT : 16); lastT = ts;
     var d = target() - zs;
     if (Math.abs(d) > 0.0002) {
-      zs += Math.abs(d) < 0.0008 ? d : d * (1 - Math.exp(-dt / 105));
+      zs += Math.abs(d) < 0.0008 ? d : d * (1 - Math.exp(-dt / 70));
       wasMoving = true; render(true);
     } else if (wasMoving) { wasMoving = false; render(false); }
     requestAnimationFrame(frame);
@@ -381,7 +389,7 @@ dialog.computer::backdrop { background: rgba(21, 20, 15, 0.55); }
     restY = (n + REST) * LEVEL;
     /* the hold zone looks identical throughout, so skip across it and spend the whole animation on the zoom */
     if (atRest) jump(dir > 0 ? (fl + HOLD) * LEVEL : fl * LEVEL - 1);
-    animTo(dir > 0 ? n * LEVEL : (n + HOLD) * LEVEL, 1250, true, function () { jump(restY); });
+    animTo(dir > 0 ? n * LEVEL : (n + HOLD) * LEVEL, 800, true, function () { jump(restY); });
   }
   function settle() {
     if (touching) return;
@@ -389,7 +397,7 @@ dialog.computer::backdrop { background: rgba(21, 20, 15, 0.55); }
     if (Math.abs(y - restY) < 0.09 * LEVEL) top = restY;
     else if (u <= HOLD) { restY = y; return; }
     else top = ((dir > 0 ? n + 1 : n) + REST) * LEVEL;
-    restY = top; animTo(top, 800, false);
+    restY = top; animTo(top, 520, false);
   }
   function recentre() {
     if (!on()) return;
@@ -401,17 +409,27 @@ dialog.computer::backdrop { background: rgba(21, 20, 15, 0.55); }
     }
   }
 
-  function zoomOn() {
-    body.classList.add('zoom');
-    window.scrollTo(0, 0); base = 0; lastY = restY = 0; measure(); zs = target(); render();
+  function mark(z) { modeBtn.setAttribute('aria-pressed', z ? 'false' : 'true'); try { localStorage.setItem('view', z ? 'zoom' : 'page'); } catch (e) {} }
+  function zoomOn(idx) {
+    body.classList.add('zoom'); mark(true);
+    base = 0; measure();
+    var top = idx ? (idx + REST) * LEVEL : 0;
+    window.scrollTo(0, top); lastY = restY = top; zs = target(); render();
     if (!running) { running = true; requestAnimationFrame(frame); }
   }
   function zoomOff() {
+    var idx = ((Math.round(target()) % N) + N) % N;
     anim++; settling = false; touching = false; clearTimeout(idle);
-    body.classList.remove('zoom');
+    body.classList.remove('zoom'); mark(false);
     pages.concat([hit, ring, dot0, dot1]).forEach(function (p) { p.style.cssText = ''; });
-    window.scrollTo(0, 0);
+    window.scrollTo(0, idx ? Math.max(0, pages[idx].getBoundingClientRect().top + window.scrollY - 28) : 0);
   }
+  function nearest() {
+    var line = window.innerHeight * 0.35, idx = 0;
+    pages.forEach(function (p, i) { if (p.getBoundingClientRect().top <= line) idx = i; });
+    return idx;
+  }
+  modeBtn.addEventListener('click', function () { if (on()) zoomOff(); else zoomOn(nearest()); });
   hit.addEventListener('click', function () { step(1); });
   cue.addEventListener('click', function () { step(1); });
   document.getElementById('in').addEventListener('click', function () { step(1); });
@@ -433,8 +451,8 @@ dialog.computer::backdrop { background: rgba(21, 20, 15, 0.55); }
     var zl = window.scrollY / LEVEL; measure(); window.scrollTo(0, zl * LEVEL); zs = target(); render();
   });
 
-  try { localStorage.removeItem('view'); } catch (e) {}
-  if (!still) zoomOn();
+  var saved = null; try { saved = localStorage.getItem('view'); } catch (e) {}
+  if (saved ? saved === 'zoom' : !still) zoomOn(0); else mark(false);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (on()) { measure(); zs = target(); render(); } });
 
   /* ---------- the computer: a 30 second order book ---------- */
