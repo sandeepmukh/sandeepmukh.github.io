@@ -137,13 +137,13 @@ body.zoom .ring { display: block; position: absolute; left: 0; top: 0; width: 34
 .hud .grp { display: flex; gap: 2px 14px; align-items: center; flex-wrap: wrap; }
 .hud .mag { font-variant-numeric: tabular-nums; min-width: 4.5em; }
 body:not(.zoom) .hud .zoomonly { display: none; }
-.mode { position: fixed; z-index: 11; top: calc(4px + env(safe-area-inset-top, 0px)); right: max(8px, env(safe-area-inset-right, 0px)); min-height: 44px; padding: 0 10px; font-family: var(--mono); font-size: 11.5px; letter-spacing: 0.06em; color: var(--ink); background: none; border: 0; cursor: pointer; opacity: 0.4; transition: opacity 0.2s; }
-.mode:hover, .mode:focus-visible { opacity: 1; }
+.hud .mode { font-size: 11.5px; letter-spacing: 0.06em; opacity: 0.4; transition: opacity 0.2s; }
+.hud .mode:hover, .hud .mode:focus-visible { opacity: 1; text-decoration: none; }
 .cue { display: none; }
 body.zoom .cue { display: block; position: fixed; z-index: 9; left: 0; right: 0; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); padding: 0 90px; text-align: center; font-family: var(--mono); font-size: 11.5px; letter-spacing: 0.06em; color: var(--ink); pointer-events: none; transition: opacity 0.4s; }
 #cue-text { opacity: 0.45; }
-body:not(.zoom) .hud { display: none; }
-body:not(.zoom) .hud button { padding-left: 0; text-decoration: underline; text-underline-offset: 0.3em; }
+body:not(.zoom) .hud { justify-content: flex-end; }
+@media (max-width: 700px) { body.zoom .cue { bottom: calc(56px + env(safe-area-inset-bottom, 0px)); padding: 0 20px; } }
 
 /* ---------- the computer ---------- */
 dialog.computer { border: 1px solid var(--ink); background: var(--paper); color: var(--ink); padding: 0; width: min(380px, calc(100vw - 32px)); font-family: var(--mono); font-size: 15px; line-height: 1.4; box-shadow: 10px 10px 0 var(--ink); }
@@ -237,15 +237,14 @@ dialog.computer::backdrop { background: rgba(21, 20, 15, 0.55); }
 <span class="ring" id="ring" aria-hidden="true"></span>
 </main>
 
-<button type="button" class="mode" id="mode">one page</button>
-
 <div class="cue" id="cue" aria-hidden="true"><span id="cue-text">scroll or click the dot</span></div>
 
 <div class="hud">
   <span class="grp zoomonly"><span class="mag" id="mag">×1</span></span>
-  <span class="grp zoomonly">
-    <button type="button" id="out" aria-label="Zoom out">−</button>
-    <button type="button" id="in" aria-label="Zoom in">+</button>
+  <span class="grp">
+    <button type="button" class="mode" id="mode">one page</button>
+    <button type="button" class="zoomonly" id="out" aria-label="Zoom out">−</button>
+    <button type="button" class="zoomonly" id="in" aria-label="Zoom in">+</button>
   </span>
 </div>
 
@@ -382,6 +381,7 @@ dialog.computer::backdrop { background: rgba(21, 20, 15, 0.55); }
     restY = top; animTo(top, 800, false);
   }
   function recentre() {
+    if (!on()) return;
     settle();
     var loopH = N * LEVEL;
     if (window.scrollY > (LOOPS - 6) * loopH) {
@@ -397,9 +397,9 @@ dialog.computer::backdrop { background: rgba(21, 20, 15, 0.55); }
     if (!running) { running = true; requestAnimationFrame(frame); }
   }
   function zoomOff() {
-    anim++; settling = false;
+    anim++; settling = false; touching = false; clearTimeout(idle);
     body.classList.remove('zoom'); mark(false);
-    pages.forEach(function (p) { p.style.cssText = ''; });
+    pages.concat([hit, ring, dot0, dot1]).forEach(function (p) { p.style.cssText = ''; });
     window.scrollTo(0, 0);
   }
   hit.addEventListener('click', function () { step(1); });
@@ -415,7 +415,7 @@ dialog.computer::backdrop { background: rgba(21, 20, 15, 0.55); }
   window.addEventListener('wheel', function () { anim++; settling = false; }, { passive: true });
   window.addEventListener('keydown', function () { anim++; settling = false; });
   window.addEventListener('touchstart', function () { anim++; settling = false; touching = true; clearTimeout(idle); }, { passive: true });
-  window.addEventListener('touchend', function () { touching = false; clearTimeout(idle); idle = setTimeout(function () { settling = false; recentre(); }, 150); }, { passive: true });
+  window.addEventListener('touchend', function () { touching = false; clearTimeout(idle); if (!on()) return; idle = setTimeout(function () { settling = false; recentre(); }, 150); }, { passive: true });
   window.addEventListener('touchcancel', function () { touching = false; }, { passive: true });
   window.addEventListener('resize', function () {
     if (!on()) return;
