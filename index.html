@@ -137,17 +137,12 @@ body.zoom .ring { display: block; position: absolute; left: 0; top: 0; width: 34
 .hud .grp { display: flex; gap: 2px 14px; align-items: center; flex-wrap: wrap; }
 .hud .mag { font-variant-numeric: tabular-nums; min-width: 4.5em; }
 body:not(.zoom) .hud .zoomonly { display: none; }
-.hud .mode { display: inline-flex; align-items: center; gap: 8px; font-size: 11.5px; letter-spacing: 0.06em; opacity: 0.45; transition: opacity 0.2s; }
-.hud .mode:hover, .hud .mode:focus-visible, .hud .mode[aria-pressed="true"] { opacity: 1; text-decoration: none; }
-.sw { position: relative; width: 22px; height: 12px; border: 1px solid currentColor; border-radius: 999px; box-sizing: border-box; }
-.sw::after { content: ""; position: absolute; top: 2px; left: 2px; width: 6px; height: 6px; border-radius: 50%; background: currentColor; transition: transform 0.2s; }
-.mode[aria-pressed="true"] .sw::after { transform: translateX(10px); }
 .cue { display: none; }
 body.zoom .cue { display: flex; align-items: center; justify-content: center; position: fixed; z-index: 11; left: 50%; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); width: 44px; height: 44px; margin-left: -22px; padding: 0; background: none; border: 0; color: var(--ink); opacity: 0.55; cursor: pointer; transition: opacity 0.4s; }
 body.zoom .cue:hover { opacity: 1; }
 .cue svg { animation: nudge 2.2s ease-in-out infinite; }
 @keyframes nudge { 0%, 100% { transform: translateY(-3px); } 50% { transform: translateY(4px); } }
-body:not(.zoom) .hud { justify-content: flex-end; }
+body:not(.zoom) .hud { display: none; }
 @media (max-width: 700px) { body.zoom .cue { bottom: calc(52px + env(safe-area-inset-bottom, 0px)); } }
 
 /* ---------- the computer ---------- */
@@ -246,10 +241,9 @@ dialog.computer::backdrop { background: rgba(21, 20, 15, 0.55); }
 
 <div class="hud">
   <span class="grp zoomonly"><span class="mag" id="mag">×1</span></span>
-  <span class="grp">
-    <button type="button" class="mode" id="mode" aria-pressed="false"><span>one page</span><i class="sw" aria-hidden="true"></i></button>
-    <button type="button" class="zoomonly" id="out" aria-label="Zoom out">−</button>
-    <button type="button" class="zoomonly" id="in" aria-label="Zoom in">+</button>
+  <span class="grp zoomonly">
+    <button type="button" id="out" aria-label="Zoom out">−</button>
+    <button type="button" id="in" aria-label="Zoom in">+</button>
   </span>
 </div>
 
@@ -270,7 +264,7 @@ dialog.computer::backdrop { background: rgba(21, 20, 15, 0.55); }
   var body = document.body, stage = document.getElementById('stage');
   var pages = Array.prototype.slice.call(stage.querySelectorAll('.pg')), N = pages.length;
   var hit = document.getElementById('hit'), dot0 = document.getElementById('dot0'), dot1 = document.getElementById('dot1'), ring = document.getElementById('ring');
-  var mag = document.getElementById('mag'), cue = document.getElementById('cue'), modeBtn = document.getElementById('mode');
+  var mag = document.getElementById('mag'), cue = document.getElementById('cue');
   var computer = document.getElementById('computer');
   var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   var zs = 0, geo = [], f = 1, vw = 0, vh = 0, diag = 0, LEVEL = 1000, LOOPS = 40, base = 0, idle = 0, HOLD = 0.34, REST = 0.1, SPAN = 1.7, lastY = 0, dir = 1, restY = 0, settling = false, touching = false, loopLg = 0, running = false;
@@ -394,15 +388,14 @@ dialog.computer::backdrop { background: rgba(21, 20, 15, 0.55); }
     }
   }
 
-  function mark(z) { modeBtn.setAttribute('aria-pressed', z ? 'false' : 'true'); try { localStorage.setItem('view', z ? 'zoom' : 'page'); } catch (e) {} }
   function zoomOn() {
-    body.classList.add('zoom'); mark(true);
+    body.classList.add('zoom');
     window.scrollTo(0, 0); base = 0; lastY = restY = 0; measure(); zs = target(); render();
     if (!running) { running = true; requestAnimationFrame(frame); }
   }
   function zoomOff() {
     anim++; settling = false; touching = false; clearTimeout(idle);
-    body.classList.remove('zoom'); mark(false);
+    body.classList.remove('zoom');
     pages.concat([hit, ring, dot0, dot1]).forEach(function (p) { p.style.cssText = ''; });
     window.scrollTo(0, 0);
   }
@@ -427,9 +420,8 @@ dialog.computer::backdrop { background: rgba(21, 20, 15, 0.55); }
     var zl = window.scrollY / LEVEL; measure(); window.scrollTo(0, zl * LEVEL); zs = target(); render();
   });
 
-  modeBtn.addEventListener('click', function () { on() ? zoomOff() : zoomOn(); });
-  var saved = null; try { saved = localStorage.getItem('view'); } catch (e) {}
-  if (saved ? saved === 'zoom' : !still) zoomOn(); else mark(false);
+  try { localStorage.removeItem('view'); } catch (e) {}
+  if (!still) zoomOn();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (on()) { measure(); zs = target(); render(); } });
 
   /* ---------- the computer: a 30 second order book ---------- */
